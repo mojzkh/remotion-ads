@@ -3,7 +3,7 @@ import {
   AbsoluteFill, Easing, Img, interpolate, Sequence, useCurrentFrame,
 } from "remotion";
 
-const PRODUCT = "https://i.ebayimg.com/00/s/MTM2NlgxNTAw/z/bJcAAOSwKoNigzQG/$%2457.JPG?set_id=8800005007";
+const PRODUCT = "https://i.ebayimg.com/00/s/MTM2NlgxNTAw/z/bJcAAOSwKoNigzQG/%24_57.JPG?set_id=8800005007";
 const mint = "#39e2c0";
 const ivory = "#f4f1e8";
 
