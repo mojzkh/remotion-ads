@@ -1,32 +1,25 @@
 name: Render Remotion Video
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 permissions:
   contents: read
-
 jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install dependencies
-        run: npm install
-      - name: Render with Remotion
-        run: npx remotion render src/index.ts HarmonicaAd out/harmonica-ad.mp4
-      - name: Upload MP4
-        uses: actions/upload-artifact@v4
+      - run: npm install
+      - name: Render New Year 2027
+        run: npx remotion render src/index.ts NewYear2027 out/new-year-2027.mp4
+      - uses: actions/upload-artifact@v4
         with:
-          name: forerunner-harmonica-ad
-          path: out/harmonica-ad.mp4
+          name: new-year-2027-stinger
+          path: out/new-year-2027.mp4
           if-no-files-found: error
           retention-days: 7
