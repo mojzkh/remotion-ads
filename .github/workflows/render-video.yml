@@ -15,11 +15,11 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - name: Render New Year 2027
-        run: npx remotion render src/index.ts NewYear2027 out/new-year-2027.mp4
+      - name: Render Iran Harmonica brand ad
+        run: npx remotion render src/index.ts IranHarmonicaAd out/iran-harmonica-ad.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: new-year-2027-stinger
-          path: out/new-year-2027.mp4
+          name: iran-harmonica-brand-ad
+          path: out/iran-harmonica-ad.mp4
           if-no-files-found: error
           retention-days: 7
