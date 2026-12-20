@@ -39,7 +39,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
 permissions:
-  contents: read
+  contents: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -87,6 +87,20 @@ jobs:
           else
             npx remotion render src/index.ts "$COMPOSITION" "out/${{ steps.selection.outputs.name }}.mp4"
           fi
+      - name: Publish MP4 for browser preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_NAME: ${{ steps.selection.outputs.name }}
+        run: |
+          set -euo pipefail
+          mkdir -p docs/renders
+          TARGET="docs/renders/$FILE_NAME-run-${GITHUB_RUN_NUMBER}.mp4"
+          cp "out/$FILE_NAME.mp4" "$TARGET"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$TARGET"
+          git commit -m "Publish rendered preview $FILE_NAME"
+          git push
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.selection.outputs.name }}
