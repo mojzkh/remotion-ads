@@ -1,13 +1,26 @@
 name: Render Remotion Video
 on:
   workflow_dispatch:
+    inputs:
+      composition:
+        description: Remotion Composition ID
+        required: true
+        type: choice
+        options:
+          - HarmonicaAd
+          - NewYear2027
+          - IranHarmonicaAd
+      output_name:
+        description: Output file name (without extension)
+        required: true
+        default: video
+        type: string
   push:
     branches: [main]
     paths:
       - 'src/**'
       - 'package.json'
       - 'package-lock.json'
-      - '.github/workflows/render-video.yml'
 permissions:
   contents: read
 jobs:
@@ -20,11 +33,21 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - name: Render Iran Harmonica brand ad
-        run: npx remotion render src/index.ts IranHarmonicaAd out/iran-harmonica-ad.mp4
+      - name: Select composition
+        id: selection
+        shell: bash
+        run: |
+          COMPOSITION="${{ inputs.composition || 'IranHarmonicaAd' }}"
+          NAME="${{ inputs.output_name || 'iran-harmonica-ad' }}"
+          NAME="$(echo "$NAME" | tr -cd 'A-Za-z0-9._-' | cut -c1-60)"
+          if [ -z "$NAME" ]; then NAME="video"; fi
+          echo "composition=$COMPOSITION" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+      - name: Render video
+        run: npx remotion render src/index.ts "${{ steps.selection.outputs.composition }}" "out/${{ steps.selection.outputs.name }}.mp4"
       - uses: actions/upload-artifact@v4
         with:
-          name: iran-harmonica-brand-ad
-          path: out/iran-harmonica-ad.mp4
+          name: ${{ steps.selection.outputs.name }}
+          path: out/${{ steps.selection.outputs.name }}.mp4
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
