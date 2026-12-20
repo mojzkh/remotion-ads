@@ -1,0 +1,20 @@
+name: درخواست تولید ویدئو
+description: ثبت سناریو برای رندر خودکار در Remotion Studio
+title: "Render request: "
+labels: ["render-request"]
+body:
+  - type: input
+    id: composition
+    attributes:
+      label: Composition ID
+      description: یکی از قالب‌های موجود
+      placeholder: HarmonicaAd
+    validations:
+      required: true
+  - type: textarea
+    id: brief
+    attributes:
+      label: شرح و سناریو
+      description: شرح کامل ویدئوی مورد نظر
+    validations:
+      required: true
