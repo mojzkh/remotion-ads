@@ -1,7 +1,6 @@
 name: درخواست تولید ویدئو
 description: ثبت سناریو برای رندر خودکار در Remotion Studio
 title: "Render request: "
-labels: ["render-request"]
 body:
   - type: input
     id: composition
