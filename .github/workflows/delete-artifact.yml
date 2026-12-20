@@ -1,0 +1,35 @@
+name: Delete requested artifact
+on:
+  issues:
+    types: [opened]
+permissions:
+  actions: write
+  issues: write
+jobs:
+  delete-artifact:
+    if: startsWith(github.event.issue.title, 'Delete artifact:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate request and delete artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          artifact_id="$(printf '%s' "$ISSUE_BODY" | sed -n 's/^\*\*Artifact ID:\*\*[[:space:]]*\([0-9][0-9]*\).*$/\1/p' | head -n1)"
+          expected_run="$(printf '%s' "$ISSUE_BODY" | sed -n 's/^\*\*متعلق به Run:\*\*[[:space:]]*\([0-9][0-9]*\).*$/\1/p' | head -n1)"
+          if [[ ! "$artifact_id" =~ ^[0-9]+$ || ! "$expected_run" =~ ^[0-9]+$ ]]; then
+            gh issue comment "$ISSUE_NUMBER" --body "❌ درخواست نامعتبر است؛ شناسه Artifact یا Run معتبر نیست."
+            exit 1
+          fi
+          artifact="$(gh api "repos/$GH_REPO/actions/artifacts/$artifact_id")"
+          actual_run="$(printf '%s' "$artifact" | jq -r '.workflow_run.id // empty')"
+          artifact_name="$(printf '%s' "$artifact" | jq -r '.name // "unknown"')"
+          if [[ "$actual_run" != "$expected_run" ]]; then
+            gh issue comment "$ISSUE_NUMBER" --body "❌ تطبیق شناسه Run با Artifact انجام نشد؛ برای جلوگیری از حذف اشتباه، عملیات متوقف شد."
+            exit 1
+          fi
+          gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$artifact_id"
+          gh issue comment "$ISSUE_NUMBER" --body "🗑️ Artifact **$artifact_name** (ID: $artifact_id) با موفقیت حذف شد."
