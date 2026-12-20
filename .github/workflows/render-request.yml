@@ -23,9 +23,13 @@ jobs:
             COMPOSITION="$(printf '%s\n' "$ISSUE_BODY" | awk '/^### Composition ID/{getline; print; exit}' | tr -d '\r' | xargs)"
           fi
           case "$COMPOSITION" in
-            HarmonicaAd|NewYear2027|IranHarmonicaAd) ;;
+            HarmonicaAd|NewYear2027|IranHarmonicaAd|CustomAd) ;;
             *) echo "Unsupported composition: $COMPOSITION"; exit 1 ;;
           esac
           NAME="$(printf '%s' "$ISSUE_TITLE" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
           [ -n "$NAME" ] || NAME="dashboard-request"
-          gh workflow run render-video.yml --repo "$GH_REPOSITORY" --ref main -f composition="$COMPOSITION" -f output_name="$NAME"
+          IMAGE_URL="$(printf '%s\\n' "$ISSUE_BODY" | grep -Eo 'https://github.com/user-attachments/assets/[A-Za-z0-9-]+' | head -n1 || true)"
+          HEADLINE="$(printf '%s\\n' "$ISSUE_BODY" | sed -n 's/^\\*\\*Headline:\\*\\*[[:space:]]*//p' | head -n1)"
+          SUBHEADLINE="$(printf '%s\\n' "$ISSUE_BODY" | sed -n 's/^\\*\\*Subheadline:\\*\\*[[:space:]]*//p' | head -n1)"
+          BRAND="$(printf '%s\\n' "$ISSUE_BODY" | sed -n 's/^\\*\\*Brand:\\*\\*[[:space:]]*//p' | head -n1)"
+          gh workflow run render-video.yml --repo "$GH_REPOSITORY" --ref main -f composition="$COMPOSITION" -f output_name="$NAME" -f image_url="$IMAGE_URL" -f headline="$HEADLINE" -f subheadline="$SUBHEADLINE" -f brand="$BRAND"
