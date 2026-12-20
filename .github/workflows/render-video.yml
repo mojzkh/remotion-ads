@@ -40,6 +40,8 @@ on:
       - 'package-lock.json'
 permissions:
   contents: write
+  pages: write
+  id-token: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -111,3 +113,15 @@ jobs:
           path: out/${{ steps.selection.outputs.name }}.mp4
           if-no-files-found: error
           retention-days: 14
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload updated site with rendered video
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - name: Deploy updated site
+        id: deployment
+        uses: actions/deploy-pages@v4
