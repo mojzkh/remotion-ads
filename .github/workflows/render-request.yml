@@ -4,21 +4,41 @@ on:
     types: [edited]
 permissions:
   actions: write
-  issues: read
+  issues: write
+concurrency:
+  group: render-request-${{ github.event.issue.number }}
+  cancel-in-progress: false
 jobs:
   dispatch-render:
     if: startsWith(github.event.issue.title, 'Render request:') && contains(github.event.issue.body, 'READY_TO_RENDER') && github.event.issue.author_association == 'OWNER'
     runs-on: ubuntu-latest
     steps:
+      - name: Prevent duplicate dispatches
+        id: guard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          LABELS="$(gh api "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER" --jq '[.labels[].name] | join(",")')"
+          if [[ ",$LABELS," == *",render-dispatched,"* ]]; then
+            echo "already_dispatched=true" >> "$GITHUB_OUTPUT"
+            echo "This request was already dispatched; skipping."
+          else
+            echo "already_dispatched=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Read request and dispatch render
+        if: steps.guard.outputs.already_dispatched == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPOSITORY: ${{ github.repository }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          COMPOSITION="$(printf '%s' "$ISSUE_BODY" | sed -n 's/^.*\*\*Composition:\*\* *\([^[:space:]]*\).*$/\1/p' | head -n1)"
+          COMPOSITION="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^.*\*\*Composition:\*\*[[:space:]]*\([^[:space:]]*\).*$/\1/p' | head -n1)"
           if [ -z "$COMPOSITION" ]; then
             COMPOSITION="$(printf '%s\n' "$ISSUE_BODY" | awk '/^### Composition ID/{getline; print; exit}' | tr -d '\r' | xargs)"
           fi
@@ -28,8 +48,9 @@ jobs:
           esac
           NAME="$(printf '%s' "$ISSUE_TITLE" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
           [ -n "$NAME" ] || NAME="dashboard-request"
-          IMAGE_URL="$(printf '%s\\n' "$ISSUE_BODY" | grep -Eo 'https://github.com/user-attachments/assets/[A-Za-z0-9-]+' | head -n1 || true)"
-          HEADLINE="$(printf '%s\\n' "$ISSUE_BODY" | sed -n 's/^\\*\\*Headline:\\*\\*[[:space:]]*//p' | head -n1)"
-          SUBHEADLINE="$(printf '%s\\n' "$ISSUE_BODY" | sed -n 's/^\\*\\*Subheadline:\\*\\*[[:space:]]*//p' | head -n1)"
-          BRAND="$(printf '%s\\n' "$ISSUE_BODY" | sed -n 's/^\\*\\*Brand:\\*\\*[[:space:]]*//p' | head -n1)"
+          IMAGE_URL="$(printf '%s\n' "$ISSUE_BODY" | grep -Eo 'https://github.com/user-attachments/assets/[A-Za-z0-9-]+' | head -n1 || true)"
+          HEADLINE="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^\*\*Headline:\*\*[[:space:]]*//p' | head -n1)"
+          SUBHEADLINE="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^\*\*Subheadline:\*\*[[:space:]]*//p' | head -n1)"
+          BRAND="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^\*\*Brand:\*\*[[:space:]]*//p' | head -n1)"
           gh workflow run render-video.yml --repo "$GH_REPOSITORY" --ref main -f composition="$COMPOSITION" -f output_name="$NAME" -f image_url="$IMAGE_URL" -f headline="$HEADLINE" -f subheadline="$SUBHEADLINE" -f brand="$BRAND"
+          gh api --method POST "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/labels" -f 'labels[]=render-dispatched'
