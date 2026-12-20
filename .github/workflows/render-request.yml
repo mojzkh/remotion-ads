@@ -1,0 +1,28 @@
+name: Queue video render from dashboard request
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  actions: write
+  issues: read
+jobs:
+  dispatch-render:
+    if: contains(github.event.issue.labels.*.name, 'render-request')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read request and dispatch render
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          set -euo pipefail
+          COMPOSITION="$(printf '%s' "$ISSUE_BODY" | sed -n 's/^.*\*\*Composition:\*\* *\([^[:space:]]*\).*$/\1/p' | head -n1)"
+          case "$COMPOSITION" in
+            HarmonicaAd|NewYear2027|IranHarmonicaAd) ;;
+            *) echo "Unsupported composition: $COMPOSITION"; exit 1 ;;
+          esac
+          NAME="$(printf '%s' "$ISSUE_TITLE" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
+          [ -n "$NAME" ] || NAME="dashboard-request"
+          gh workflow run render-video.yml --repo "$GH_REPOSITORY" --ref main -f composition="$COMPOSITION" -f output_name="$NAME"
