@@ -10,6 +10,23 @@ on:
           - HarmonicaAd
           - NewYear2027
           - IranHarmonicaAd
+          - CustomAd
+      image_url:
+        description: Optional GitHub issue image attachment URL
+        required: false
+        type: string
+      headline:
+        description: Main ad headline
+        required: false
+        type: string
+      subheadline:
+        description: Ad subtitle
+        required: false
+        type: string
+      brand:
+        description: Brand label
+        required: false
+        type: string
       output_name:
         description: Output file name (without extension)
         required: true
@@ -43,8 +60,33 @@ jobs:
           if [ -z "$NAME" ]; then NAME="video"; fi
           echo "composition=$COMPOSITION" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+      - name: Prepare optional product image
+        if: inputs.image_url != ''
+        env:
+          IMAGE_URL: ${{ inputs.image_url }}
+        run: |
+          set -euo pipefail
+          case "$IMAGE_URL" in
+            https://github.com/user-attachments/assets/*) ;;
+            *) echo "Only GitHub issue attachment URLs are accepted"; exit 1 ;;
+          esac
+          mkdir -p public/user-assets
+          curl --fail --location --max-time 60 "$IMAGE_URL" -o public/user-assets/product-image
+          file public/user-assets/product-image
       - name: Render video
-        run: npx remotion render src/index.ts "${{ steps.selection.outputs.composition }}" "out/${{ steps.selection.outputs.name }}.mp4"
+        env:
+          COMPOSITION: ${{ steps.selection.outputs.composition }}
+          HEADLINE: ${{ inputs.headline }}
+          SUBHEADLINE: ${{ inputs.subheadline }}
+          BRAND: ${{ inputs.brand }}
+          IMAGE_URL: ${{ inputs.image_url }}
+        run: |
+          if [ "$COMPOSITION" = "CustomAd" ]; then
+            node -e "const fs=require('fs');fs.writeFileSync('/tmp/props.json',JSON.stringify({headline:process.env.HEADLINE||'نام محصول',subheadline:process.env.SUBHEADLINE||'پیام تبلیغاتی شما',brand:process.env.BRAND||'',imageFile:process.env.IMAGE_URL?'user-assets/product-image':''}))"
+            npx remotion render src/index.ts CustomAd "out/${{ steps.selection.outputs.name }}.mp4" --props=/tmp/props.json
+          else
+            npx remotion render src/index.ts "$COMPOSITION" "out/${{ steps.selection.outputs.name }}.mp4"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.selection.outputs.name }}
