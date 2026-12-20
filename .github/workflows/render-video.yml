@@ -72,6 +72,10 @@ jobs:
           esac
           mkdir -p public/user-assets
           curl --fail --location --max-time 60 "$IMAGE_URL" -o public/user-assets/product-image
+          MIME="$(file --brief --mime-type public/user-assets/product-image)"
+          SIZE="$(wc -c < public/user-assets/product-image)"
+          case "$MIME" in image/jpeg|image/png|image/webp) ;; *) echo "Unsupported image type: $MIME"; exit 1 ;; esac
+          if [ "$SIZE" -gt 20971520 ]; then echo "Image exceeds 20 MB"; exit 1; fi
           file public/user-assets/product-image
       - name: Render video
         env:
