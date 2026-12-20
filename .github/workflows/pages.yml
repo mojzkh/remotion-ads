@@ -1,4 +1,4 @@
-name: Deploy Remotion Studio
+name: Deploy Remotion Studio # GitHub Pages deployment
 on:
   push:
     branches: [main]
