@@ -24,6 +24,24 @@ async function loadData(){const el=document.querySelector('#projects');el.innerH
 function applyFilters(){const q=(document.querySelector('#filterText')?.value||'').trim().toLowerCase();const st=document.querySelector('#filterState')?.value||'all';let shown=0;document.querySelectorAll('#projects .project').forEach(c=>{const ok=(!q||c.dataset.search.includes(q))&&(st==='all'||c.dataset.state===st);c.hidden=!ok;if(ok)shown++});let empty=document.querySelector('#filterEmpty');if(!empty){empty=document.createElement('div');empty.id='filterEmpty';empty.className='empty';empty.textContent='موردی با این فیلتر پیدا نشد.';document.querySelector('#projects').append(empty)}empty.hidden=shown!==0}
 document.querySelector('#images').addEventListener('change',e=>{const files=[...e.target.files];document.querySelector('#imageList').textContent=files.length?files.map(f=>f.name+' · '+Math.round(f.size/1024)+' KB').join(' | '):'هنوز تصویری انتخاب نشده است.'});
 document.querySelector('#filterText').addEventListener('input',applyFilters);document.querySelector('#filterState').addEventListener('change',applyFilters);
-document.querySelector('#request').addEventListener('submit',e=>{e.preventDefault();const title='Render request: '+document.querySelector('#name').value.trim();const body=['## Video render request','**Composition:** '+document.querySelector('#composition').value,'**Format:** '+document.querySelector('#format').value,'**Duration:** '+document.querySelector('#duration').value,'','## Creative brief',document.querySelector('#prompt').value.trim(),'','_Submitted from Remotion Studio dashboard._'].join('\n');const files=[...(document.querySelector('#images').files||[])];const attachmentNote=files.length?'\\n\\n## فایل‌های تصویری موردنیاز\\nلطفاً فایل‌های زیر را در همین Issue پیوست کنید:\\n'+files.map(f=>' - '+f.name+' ('+Math.round(f.size/1024)+' KB)').join('\\n')+'\\n\\nپس از پیوست، لینک‌های تصویر در بدنه Issue قرار می‌گیرند.':'');const url='https://github.com/'+owner+'/'+repo+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body+attachmentNote);window.open(url,'_blank','noopener')});
+document.querySelector('#request').addEventListener('submit',e=>{
+ e.preventDefault();
+ const title='Render request: '+document.querySelector('#name').value.trim();
+ const body=[
+  '## Video render request',
+  '**Composition:** '+document.querySelector('#composition').value,
+  '**Format:** '+document.querySelector('#format').value,
+  '**Duration:** '+document.querySelector('#duration').value,
+  '',
+  '## Creative brief',
+  document.querySelector('#prompt').value.trim(),
+  '',
+  '_Submitted from Remotion Studio dashboard._'
+ ].join('\n');
+ const files=Array.from(document.querySelector('#images').files||[]);
+ const note=files.length ? '\n\n## فایل‌های تصویری موردنیاز\nلطفاً فایل‌های انتخابی را در همین Issue پیوست کنید: '+files.map(file=>file.name).join('، ') : '';
+ const url='https://github.com/'+owner+'/'+repo+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body+note);
+ window.open(url,'_blank','noopener');
+});
 loadData();setInterval(loadData,45000);
 </script></body></html>
