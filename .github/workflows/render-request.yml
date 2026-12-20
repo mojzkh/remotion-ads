@@ -19,7 +19,9 @@ jobs:
         run: |
           set -euo pipefail
           COMPOSITION="$(printf '%s' "$ISSUE_BODY" | sed -n 's/^.*\*\*Composition:\*\* *\([^[:space:]]*\).*$/\1/p' | head -n1)"
-          if [ -z "$COMPOSITION" ]; then COMPOSITION="$(printf '%s\\n' "$ISSUE_BODY" | awk '/^### Composition ID/{getline; print; exit}' | tr -d '\\r' | xargs)"; fi
+          if [ -z "$COMPOSITION" ]; then
+            COMPOSITION="$(printf '%s\n' "$ISSUE_BODY" | awk '/^### Composition ID/{getline; print; exit}' | tr -d '\r' | xargs)"
+          fi
           case "$COMPOSITION" in
             HarmonicaAd|NewYear2027|IranHarmonicaAd) ;;
             *) echo "Unsupported composition: $COMPOSITION"; exit 1 ;;
