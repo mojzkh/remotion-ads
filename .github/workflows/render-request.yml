@@ -21,8 +21,8 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          LABELS="$(gh api "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER" --jq '[.labels[].name] | join(",")')"
-          if [[ ",$LABELS," == *",render-dispatched,"* ]]; then
+          COMMENTS="$(gh api "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments" --paginate --jq '.[].body')"
+          if grep -Fq '[render-dispatched]' <<< "$COMMENTS"; then
             echo "already_dispatched=true" >> "$GITHUB_OUTPUT"
             echo "This request was already dispatched; skipping."
           else
@@ -53,4 +53,4 @@ jobs:
           SUBHEADLINE="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^\*\*Subheadline:\*\*[[:space:]]*//p' | head -n1)"
           BRAND="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^\*\*Brand:\*\*[[:space:]]*//p' | head -n1)"
           gh workflow run render-video.yml --repo "$GH_REPOSITORY" --ref main -f composition="$COMPOSITION" -f output_name="$NAME" -f image_url="$IMAGE_URL" -f headline="$HEADLINE" -f subheadline="$SUBHEADLINE" -f brand="$BRAND"
-          gh api --method POST "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/labels" -f 'labels[]=render-dispatched'
+          gh api --method POST "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments" -f body='[render-dispatched] This request has been queued once.'
