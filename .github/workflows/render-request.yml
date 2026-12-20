@@ -1,13 +1,13 @@
 name: Queue video render from dashboard request
 on:
   issues:
-    types: [opened, labeled]
+    types: [opened]
 permissions:
   actions: write
   issues: read
 jobs:
   dispatch-render:
-    if: contains(github.event.issue.labels.*.name, 'render-request')
+    if: startsWith(github.event.issue.title, 'Render request:')
     runs-on: ubuntu-latest
     steps:
       - name: Read request and dispatch render
