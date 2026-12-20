@@ -7,7 +7,7 @@ permissions:
   issues: read
 jobs:
   dispatch-render:
-    if: startsWith(github.event.issue.title, 'Render request:') && contains(github.event.issue.body, 'READY_TO_RENDER')
+    if: startsWith(github.event.issue.title, 'Render request:') && contains(github.event.issue.body, 'READY_TO_RENDER') && github.event.issue.author_association == 'OWNER'
     runs-on: ubuntu-latest
     steps:
       - name: Read request and dispatch render
