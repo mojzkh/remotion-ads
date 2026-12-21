@@ -9,7 +9,7 @@ on:
     types: [opened, edited, closed, reopened]
   workflow_run:
     workflows: ["Render Remotion Video"]
-    types: [requested, in_progress, completed]
+    types: [requested, completed]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
     environment:
@@ -76,5 +76,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+          retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
