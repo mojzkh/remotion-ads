@@ -30,8 +30,8 @@ jobs:
             gh issue comment "$REQUEST_NUMBER" --body "❌ درخواست هدف، پروژه رندر معتبر نیست."
             exit 1
           fi
-          SLUG="$(printf '%s' "$TITLE" | sed 's/^Render request:[[:space:]]*//' | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
-          gh api --method PUT "repos/$GH_REPO/labels/dashboard-deleted" -f new_name=dashboard-deleted -f color=555555 >/dev/null 2>&1 || true
+          SLUG="$(printf '%s' "$TITLE" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
+          gh api --method POST "repos/$GH_REPO/labels" -f name=dashboard-deleted -f color=555555 >/dev/null 2>&1 || true
           gh api --method POST "repos/$GH_REPO/issues/$TARGET/labels" -f 'labels[]=dashboard-deleted' >/dev/null
           gh api --method PATCH "repos/$GH_REPO/issues/$TARGET" -f state=closed >/dev/null
           RUNS="$(gh api "repos/$GH_REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | select(.name == "Render Remotion Video") | [.id, .created_at] | @tsv')"
