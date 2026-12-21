@@ -24,7 +24,6 @@ jobs:
           COMMENTS="$(gh api "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments" --paginate --jq '.[].body')"
           if grep -Fq '[render-dispatched]' <<< "$COMMENTS"; then
             echo "already_dispatched=true" >> "$GITHUB_OUTPUT"
-            echo "This request was already dispatched; skipping."
           else
             echo "already_dispatched=false" >> "$GITHUB_OUTPUT"
           fi
@@ -39,11 +38,9 @@ jobs:
         run: |
           set -euo pipefail
           COMPOSITION="$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/^.*\*\*Composition:\*\*[[:space:]]*\([^[:space:]]*\).*$/\1/p' | head -n1)"
-          if [ -z "$COMPOSITION" ]; then
-            COMPOSITION="$(printf '%s\n' "$ISSUE_BODY" | awk '/^### Composition ID/{getline; print; exit}' | tr -d '\r' | xargs)"
-          fi
           case "$COMPOSITION" in
-            HarmonicaAd|NewYear2027|IranHarmonicaAd|CustomAd) ;;
+            CinematicLuxury|FutureTech|KineticType|Editorial|EnergyBurst|ProductStage|CustomAd) ;;
+            HarmonicaAd|NewYear2027|IranHarmonicaAd) ;;
             *) echo "Unsupported composition: $COMPOSITION"; exit 1 ;;
           esac
           NAME="$(printf '%s' "$ISSUE_TITLE" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
