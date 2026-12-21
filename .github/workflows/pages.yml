@@ -5,6 +5,11 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/pages.yml"
+  issues:
+    types: [opened, edited, closed, reopened]
+  workflow_run:
+    workflows: ["Render Remotion Video"]
+    types: [requested, in_progress, completed]
   workflow_dispatch:
 permissions:
   contents: read
