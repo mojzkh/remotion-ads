@@ -96,7 +96,7 @@ jobs:
           set -euo pipefail
           case "$COMPOSITION" in
             CinematicLuxury|FutureTech|KineticType|Editorial|EnergyBurst|ProductStage|CustomAd)
-              node -e "const fs=require('fs');const p=process.env.COMPOSITION;fs.writeFileSync('/tmp/props.json',JSON.stringify({headline:process.env.HEADLINE||'محصولی فراتر از انتظار',subheadline:process.env.SUBHEADLINE||'تجربه‌ای که تفاوت را رقم می‌زند',brand:process.env.BRAND||'',imageFile:process.env.IMAGE_URL?'user-assets/product-image':'',preset:p}))"
+              node -e "const fs=require('fs');const p=process.env.COMPOSITION;fs.writeFileSync('/tmp/props.json',JSON.stringify({headline:process.env.HEADLINE||'محصولی فراتر از انتظار',subheadline:process.env.SUBHEADLINE||'تجربه‌ای که تفاوت را رقم می‌زند',brand:process.env.BRAND||'',imageFile:process.env.IMAGE_URL?'user-assets/product-image':'',variant:({CinematicLuxury:'LuxuryProduct',FutureTech:'TechNoir',KineticType:'KineticPop',Editorial:'EditorialMinimal',EnergyBurst:'NeonCyber',ProductStage:'OrganicPremium'})[p]||'LuxuryProduct'}))"
               npx remotion render src/index.ts "$COMPOSITION" "out/${{ steps.selection.outputs.name }}.mp4" --props=/tmp/props.json
               ;;
             *)
