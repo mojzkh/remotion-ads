@@ -21,7 +21,8 @@ const fmtDate=s=>s?new Date(s).toLocaleString('fa-IR'):'—';
 let lastSignature='',refreshBusy=false;
 function statusFor(issue,runs){
  const slug=issue.title.replace(/^Render request:\s*/i,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,45)||'dashboard-request';
- const run=runs.find(r=>(r.artifacts||[]).some(a=>a.name===slug));
+ const matching=runs.filter(r=>new Date(r.created_at)>=new Date(issue.created_at)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const run=runs.find(r=>(r.artifacts||[]).some(a=>a.name===slug))||matching[0]||null;
  if(issue.state==='closed')return {label:'بسته‌شده',cls:'bad',run};
  if(run){if(run.status==='completed'&&run.conclusion==='success')return {label:'رندر آماده',cls:'ok',run};if(run.status==='completed')return {label:'خطا در رندر',cls:'bad',run};return {label:run.status==='queued'?'در صف رندر':'در حال رندر',cls:'run',run};}
  return {label:'در انتظار اجرا',cls:'run',run:null};
