@@ -1,0 +1,48 @@
+name: Delete project and related render artifacts
+on:
+  issues:
+    types: [opened]
+permissions:
+  actions: write
+  issues: write
+jobs:
+  delete-project:
+    if: startsWith(github.event.issue.title, 'Delete project:') && github.event.issue.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate and remove project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REQUEST_BODY: ${{ github.event.issue.body }}
+          REQUEST_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          TARGET="$(printf '%s\n' "$REQUEST_BODY" | sed -n 's/^\*\*Target issue:\*[[:space:]]*\([0-9][0-9]*\).*$/\1/p' | head -n1)"
+          if [[ ! "$TARGET" =~ ^[0-9]+$ ]]; then
+            gh issue comment "$REQUEST_NUMBER" --body "❌ شماره پروژه معتبر نیست."
+            exit 1
+          fi
+          ISSUE="$(gh api "repos/$GH_REPO/issues/$TARGET")"
+          TITLE="$(printf '%s' "$ISSUE" | jq -r '.title')"
+          CREATED="$(printf '%s' "$ISSUE" | jq -r '.created_at')"
+          if [[ "$TITLE" != "Render request:"* ]]; then
+            gh issue comment "$REQUEST_NUMBER" --body "❌ درخواست هدف، پروژه رندر معتبر نیست."
+            exit 1
+          fi
+          SLUG="$(printf '%s' "$TITLE" | sed 's/^Render request:[[:space:]]*//' | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | cut -c1-45)"
+          gh api --method PUT "repos/$GH_REPO/labels/dashboard-deleted" -f new_name=dashboard-deleted -f color=555555 >/dev/null 2>&1 || true
+          gh api --method POST "repos/$GH_REPO/issues/$TARGET/labels" -f 'labels[]=dashboard-deleted' >/dev/null
+          gh api --method PATCH "repos/$GH_REPO/issues/$TARGET" -f state=closed >/dev/null
+          RUNS="$(gh api "repos/$GH_REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | select(.name == "Render Remotion Video") | [.id, .created_at] | @tsv')"
+          while IFS=$'\t' read -r RUN_ID RUN_CREATED; do
+            [ -n "${RUN_ID:-}" ] || continue
+            if [[ "$RUN_CREATED" < "$CREATED" ]]; then continue; fi
+            gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | [.id, .name] | @tsv' | while IFS=$'\t' read -r ARTIFACT_ID ARTIFACT_NAME; do
+              if [[ "$ARTIFACT_NAME" == "$SLUG" ]]; then
+                gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" >/dev/null
+              fi
+            done
+          done <<< "$RUNS"
+          gh issue comment "$TARGET" --body "🗑️ این پروژه از داشبورد حذف شد؛ درخواست بسته و Artifactهای منطبق حذف شدند. فایل MP4 منتشرشده در GitHub Pages در صورت وجود، جداگانه باقی می‌ماند."
+          gh issue comment "$REQUEST_NUMBER" --body "✅ درخواست حذف پروژه #$TARGET اجرا شد."
