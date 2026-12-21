@@ -3,14 +3,20 @@ on:
   workflow_dispatch:
     inputs:
       composition:
-        description: Remotion Composition ID
+        description: Creative preset
         required: true
         type: choice
         options:
+          - CinematicLuxury
+          - FutureTech
+          - KineticType
+          - Editorial
+          - EnergyBurst
+          - ProductStage
+          - CustomAd
           - HarmonicaAd
           - NewYear2027
           - IranHarmonicaAd
-          - CustomAd
       image_url:
         description: Optional GitHub issue image attachment URL
         required: false
@@ -87,12 +93,16 @@ jobs:
           BRAND: ${{ inputs.brand }}
           IMAGE_URL: ${{ inputs.image_url }}
         run: |
-          if [ "$COMPOSITION" = "CustomAd" ]; then
-            node -e "const fs=require('fs');fs.writeFileSync('/tmp/props.json',JSON.stringify({headline:process.env.HEADLINE||'نام محصول',subheadline:process.env.SUBHEADLINE||'پیام تبلیغاتی شما',brand:process.env.BRAND||'',imageFile:process.env.IMAGE_URL?'user-assets/product-image':''}))"
-            npx remotion render src/index.ts CustomAd "out/${{ steps.selection.outputs.name }}.mp4" --props=/tmp/props.json
-          else
-            npx remotion render src/index.ts "$COMPOSITION" "out/${{ steps.selection.outputs.name }}.mp4"
-          fi
+          set -euo pipefail
+          case "$COMPOSITION" in
+            CinematicLuxury|FutureTech|KineticType|Editorial|EnergyBurst|ProductStage|CustomAd)
+              node -e "const fs=require('fs');const p=process.env.COMPOSITION;fs.writeFileSync('/tmp/props.json',JSON.stringify({headline:process.env.HEADLINE||'محصولی فراتر از انتظار',subheadline:process.env.SUBHEADLINE||'تجربه‌ای که تفاوت را رقم می‌زند',brand:process.env.BRAND||'',imageFile:process.env.IMAGE_URL?'user-assets/product-image':'',preset:p}))"
+              npx remotion render src/index.ts "$COMPOSITION" "out/${{ steps.selection.outputs.name }}.mp4" --props=/tmp/props.json
+              ;;
+            *)
+              npx remotion render src/index.ts "$COMPOSITION" "out/${{ steps.selection.outputs.name }}.mp4"
+              ;;
+          esac
       - name: Publish MP4 for browser preview
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,7 +123,6 @@ jobs:
           path: out/${{ steps.selection.outputs.name }}.mp4
           if-no-files-found: error
           retention-days: 14
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
